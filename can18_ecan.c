@@ -33,6 +33,11 @@
     WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE
 
 */
+
+/*
+ Copyright (C) Pete Brownlow 2014-2017   software@upsys.co.uk
+*/
+
 /**
  * @author Ian Hogg 
  * @date Dec 2022
