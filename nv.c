@@ -282,10 +282,11 @@ static Processed nvProcessMessage(Message * m) {
             return PROCESSED;
         case OPC_NVSET:
             if (m->len < 5) {
-//                sendMessage3(OPC_CMDERR, nn.bytes.hi, nn.bytes.lo, CMDERR_INV_CMD);
+                sendMessage3(OPC_CMDERR, nn.bytes.hi, nn.bytes.lo, CMDERR_INV_CMD);
 #ifdef VLCB_GRSP
                 sendMessage5(OPC_GRSP, nn.bytes.hi, nn.bytes.lo, OPC_NVSET, SERVICE_ID_NV, CMDERR_INV_CMD);   // KeithB b40
 #endif
+                                
 #ifdef VLCB_DIAG
                 nvDiagnostics[NV_DIAGNOSTICS_NUM_FAIL].asUint++;
 #endif
@@ -294,7 +295,7 @@ static Processed nvProcessMessage(Message * m) {
             valueOrError = setNV(m->bytes[2], m->bytes[3]);
             if (valueOrError >0) {
                 sendMessage3(OPC_CMDERR, nn.bytes.hi, nn.bytes.lo, (uint8_t)(valueOrError));
-//                sendMessage5(OPC_GRSP, nn.bytes.hi, nn.bytes.lo, OPC_NVSET, SERVICE_ID_NV, (uint8_t)(valueOrError));
+                sendMessage5(OPC_GRSP, nn.bytes.hi, nn.bytes.lo, OPC_NVSET, SERVICE_ID_NV, (uint8_t)(valueOrError));
 #ifdef VLCB_DIAG
                 nvDiagnostics[NV_DIAGNOSTICS_NUM_FAIL].asUint++;
 #endif
@@ -317,7 +318,7 @@ static Processed nvProcessMessage(Message * m) {
             }
             valueOrError = setNV(m->bytes[2], m->bytes[3]);
             if (valueOrError >0) {
-                sendMessage3(OPC_CMDERR, nn.bytes.hi, nn.bytes.lo, (uint8_t)(valueOrError));
+//                sendMessage3(OPC_CMDERR, nn.bytes.hi, nn.bytes.lo, (uint8_t)(valueOrError));
                 sendMessage5(OPC_GRSP, nn.bytes.hi, nn.bytes.lo, OPC_NVSETRD, SERVICE_ID_NV, (uint8_t)(valueOrError));   // KeithB b40
 #ifdef VLCB_DIAG
                 nvDiagnostics[NV_DIAGNOSTICS_NUM_FAIL].asUint++;
@@ -326,7 +327,7 @@ static Processed nvProcessMessage(Message * m) {
             }
             valueOrError = getNV(m->bytes[2]);
             if (valueOrError < 0) {
-                sendMessage3(OPC_CMDERR, nn.bytes.hi, nn.bytes.lo, (uint8_t)(-valueOrError));
+//                sendMessage3(OPC_CMDERR, nn.bytes.hi, nn.bytes.lo, (uint8_t)(-valueOrError));
                 sendMessage5(OPC_GRSP, nn.bytes.hi, nn.bytes.lo, OPC_NVSETRD, SERVICE_ID_NV, (uint8_t)(-valueOrError));   // KeithB b40
 #ifdef VLCB_DIAG
                 nvDiagnostics[NV_DIAGNOSTICS_NUM_FAIL].asUint++;

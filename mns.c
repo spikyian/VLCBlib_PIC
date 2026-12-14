@@ -97,7 +97,7 @@
  * - \#define PARAM_MAJOR_VERSION     The major version number
  * - \#define PARAM_MINOR_VERSION     The minor version character. E.g. 'a'
  * - \#define PARAM_BUILD_VERSION     The build version number
- * - \#define PARAM_MODULE_ID         The module ID. Normally set to MTYP_VLCB
+ * - \#define PARAM_MODULE_ID         The module ID.
  * - \#define PARAM_NUM_NV            The number of NVs. Normally set to NV_NUM
  * - \#define PARAM_NUM_EVENTS        The number of events.
  * - \#define PARAM_NUM_EV_EVENT      The number of EVs per event
@@ -349,7 +349,7 @@ static void mnsPowerUp(void) {
 }
 
 /**
- * Minimum Node Specification service MERGCB message processing.
+ * Minimum Node Specification service VLCB message processing.
  * This handles all the opcodes for the MNS service. Also handles the mode
  * state transitions and LED changes.
  * 
@@ -881,16 +881,16 @@ static uint8_t getParameter(uint8_t idx) {
         return 0x00;
     case PAR_LOAD4:		// 14 load address, 4 bytes
         return 0x00;
-#if defined(_18FXXQ83_FAMILY_)
     case PAR_CPUMID:	// 15 CPU manufacturer's id as read from the chip config space, 4 bytes (note - read from cpu at runtime, so not included in checksum)
-        return *(const uint8_t*)0x3FFFFC; // Device revision byte 0
+        return *(const uint8_t*)0x3FFFFE; // Device ID byte 0
     case PAR_CPUMID+1:  // 16
-        return *(const uint8_t*)0x3FFFFD; // Device recision byte 1
-#endif
+        return *(const uint8_t*)0x3FFFFF; // Device ID byte 1
+#if defined(_18FXXQ83_FAMILY_)
     case PAR_CPUMID+2:  // 17
-        return *(const uint8_t*)0x3FFFFE;  // Device ID byte 0
+        return *(const uint8_t*)0x3FFFFC;  // Device revision byte 0
     case PAR_CPUMID+3:  // 18
-        return *(const uint8_t*)0x3FFFFF;  // Device ID byte 1
+        return *(const uint8_t*)0x3FFFFD;  // Device revision byte 1
+#endif
     case PAR_CPUMAN:	// 19 CPU manufacturer code
         return CPUM_MICROCHIP;
     case PAR_BETA:		// 20 Beta revision (numeric), or 0 if release

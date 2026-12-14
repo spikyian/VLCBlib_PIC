@@ -4,7 +4,7 @@ Uses XC8.
 Has CAN transport functionality using the PIC18 ECAN peripheral.
 
 ## The module application
-An VLCB module using this library needs to consider the following application responsibilities:
+A VLCB module using this library needs to consider the following application responsibilities:
 
 ### Inputs
    - Monitoring input pins, 
@@ -41,7 +41,7 @@ An VLCB module using this library needs to consider the following application re
      - Define the event EV usage and allocation,
      - Define the memory allocation (type and address) for the EVs,
  6. If the module also supports produced events then:
-     - If the concept of Happenings is to be used then defined the size of the Happening identifier,
+     - If the concept of Happenings is to be used then define the size of the Happening identifier,
      - Provide a function to provide the current event state given a Happening
  7. If the module also supports consumed events then:
      - If Actions concept is to be used then the size of the Action queue should be defined.
