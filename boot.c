@@ -42,6 +42,7 @@
 #include "module.h"
 #include "boot.h"
 #include "mns.h"
+#include "nvm.h"
 /**
  * @file
  * @brief
@@ -64,7 +65,7 @@
 
 // forward declarations
 static void bootPowerUp(void);
-static Processed bootProcessMessage(Message * m);
+static Processed bootProcessMessage(Message * m) __reentrant;   /* KeithB: off the compiled stack - XC8 case 01901775 */
 static uint8_t bootEsdData(uint8_t id);
 
 /**
@@ -239,6 +240,7 @@ void bootPowerUp(void) {
  * @return PROCESSED to indicate that the message has been processed, NOT_PROCESSED otherwise
  */
 static Processed bootProcessMessage(Message * m) {
+    if (m->len < 3) return NOT_PROCESSED;   // KeithB b35: short frame could match stale NN bytes
     // check NN matches us
     if (m->bytes[0] != nn.bytes.hi) return NOT_PROCESSED;
     if (m->bytes[1] != nn.bytes.lo) return NOT_PROCESSED;
@@ -247,6 +249,7 @@ static Processed bootProcessMessage(Message * m) {
         case OPC_BOOT:
             // Set the bootloader flag to be picked up by the bootloader
             writeNVM(BOOT_FLAG_NVM_TYPE, BOOT_FLAG_ADDRESS, 0xFF); 
+            flushNVM(); // KeithB b47, LCR-005: queued NVM writes must land before the reset
             RESET();     // will enter the bootloader
             return PROCESSED;
         default:

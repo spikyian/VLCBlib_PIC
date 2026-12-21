@@ -140,18 +140,39 @@ typedef uint16_t eeprom_address_t;
     #define	SET_EADDRH(val) EEADRH = val	// EEPROM high address is present, so write value
 #endif
 
+#if defined(VLCB_VDD_WRITE_GUARD) && !defined(VLCB_VDD_GUARD)
+#error "VLCB_VDD_WRITE_GUARD needs VLCB_VDD_GUARD, which sets the HLVD level and turns the HLVD on"
+#endif
+#if defined(VLCB_VDD_WRITE_GUARD) && (defined(_18FXXQ83_FAMILY_) || defined(_18F66K80_FAMILY_))
+/**
+ * VLCB_VDD_WRITE_GUARD: is Vdd above the HLVD level now? 1 = yes, or the HLVD is not
+ * running. Does not wait. Used by the background EEPROM writers.
+ */
+extern uint8_t vlcbVddOkNow(void);
+/**
+ * VLCB_VDD_WRITE_GUARD: wait up to VLCB_VDD_WRITE_WAIT_MS for Vdd to be above the
+ * HLVD level. 1 = it is (write may go ahead), 0 = still low (refuse the write).
+ */
+extern uint8_t vlcbVddWaitForWrite(void);
+#endif
+
+
+/**
+ * Ensure that all cached NVM data is written out.
+ */
+extern void flushNVM(void);
 
 /**
  * Ensure that the current Flash cached in RAM is written out.
  */
-extern void flushFlashBlock(void);
+extern void flushFlashPage(void);
 
 /*
  * Initialise the Romops functions. Sets the flash buffer as being currently unused. 
  */
 extern void initRomOps(void);
 
-/*
+/**
  * Read a byte from NVM.
  * @param type specify the type of NVM required
  * @param index is the address to be read
@@ -159,7 +180,7 @@ extern void initRomOps(void);
  */
 extern int16_t readNVM(NVMtype type, uint24_t index);
 
-/*
+/**
  * Write a byte to NVM with verification of success.
  * Goes through a write/read/verify loop until read matches written data.
  * May be blocking.
@@ -170,7 +191,22 @@ extern int16_t readNVM(NVMtype type, uint24_t index);
  */
 extern uint8_t writeNVM(NVMtype type, uint24_t index, uint8_t value);
 
-/*
+/**
+ * Read EEPROM.  
+ * @param index the address
+ * @return the value
+ */
+extern eeprom_data_t EEPROM_Read(eeprom_address_t index);
+
+/**
+ * Write a byte to EEPROM
+ * @param index the address
+ * @param value the value to be written
+ * @return 0 for success or error otherwise
+ */
+extern uint8_t EEPROM_Write(eeprom_address_t index, eeprom_data_t value);
+
+/**
  * Write a byte to EEPROM without verification.
  * @param type specify the type of NVM required
  * @param index is the address to be written
@@ -178,6 +214,7 @@ extern uint8_t writeNVM(NVMtype type, uint24_t index, uint8_t value);
  * @return 0 for success or error number
  */
 extern uint8_t EEPROM_WriteNoVerify(eeprom_address_t index, eeprom_data_t value);
+
 
 /**
  * Call back into the application to check if now is a good time to write the flash

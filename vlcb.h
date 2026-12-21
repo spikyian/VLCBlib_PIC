@@ -36,8 +36,38 @@
 
 #include <xc.h>
 #include "module.h"
+#include "vlcb_version.h"
 #include "vlcbdefs_enums.h"
 #include "nvm.h"
+
+/*
+ * VLCBLIB_REQUIRED (module.h, optional): the oldest library release the module
+ * works with, e.g. #define VLCBLIB_REQUIRED VLCBLIB_VERSION_NUMBER(1,2,0)
+ */
+#if defined(VLCBLIB_REQUIRED) && (VLCBLIB_VERSION < (VLCBLIB_REQUIRED))
+#error "This module needs a newer VLCBlib_PIC: see VLCBLIB_REQUIRED in module.h and VLCBLIB_VERSION_STRING in vlcb_version.h"
+#endif
+
+/**
+ * VLCB_CLRWDT(): clear the watchdog during the library's longer bounded waits.
+ *
+ * The library never enables the watchdog. With the Q83 template's WDTE = SWDTEN
+ * the WDT is off after every reset (WDTCON0.SEN resets to 0) and only runs if the
+ * application sets SEN. An application that does so should start it at the end of
+ * setup (the start-up waits in main() come before) and define in module.h:
+ *     #define VLCB_CLRWDT()   CLRWDT()
+ * Its WDT period must then exceed the longest single wait between two clears:
+ * one flash page erase and write, one EEPROM write, one VDD write-guard wait.
+ *
+ * It is called in waits that have a limit: the TX queue drain before a reset,
+ * each flash page write, each EEPROM byte of a flush, the power-on push button
+ * timers and the VDD start-up wait. It is not called in waits that could hang
+ * (oscillator ready, CAN mode change, APP_isSuitableTimeToWriteFlash()), so the
+ * watchdog still catches those. Left undefined it is empty and generates no code.
+ */
+#ifndef VLCB_CLRWDT
+#define VLCB_CLRWDT()
+#endif
 
 /**
  * @file
@@ -416,13 +446,22 @@ typedef enum SendResult {
 
 /* TRANSPORT INTERFACE */
 /**
+ * Indicates the result of waiting for the transmit queue to drain.
+ */
+typedef enum TxDrainResult {
+    DRAIN_OK,
+    OVERALL_TIMEOUT,
+    MESSAGE_TIMEOUT,
+    BUS_OFF_ERROR
+} TxDrainResult;
+/**
  * Transport interface to provide access to a communications bus.
  * 
  */
 typedef struct Transport {
     SendResult (* sendMessage)(Message * m);   ///< function call to send a message.
     MessageReceived (* receiveMessage)(Message * m); ///< check to see if message is available and return in the structure provided.
-    void (*waitForTxQueueToDrain)(void);    /// blocks waiting for all messages to be transmitted
+    TxDrainResult (*waitForTxQueueToDrain)(void);    /// blocks waiting for all messages to be transmitted
 } Transport;
 
 /**
@@ -446,6 +485,45 @@ extern const Transport * transport;
  * @return whether it is a valid time
  */
 extern ValidTime APP_isSuitableTimeToWriteFlash(void);
+
+/**
+ * Application function called before any other VLCB set up is done. You cannot rely
+ * on any VLCB functionality being initialised. You may provide an implementation
+ * of this function to set up application specific hardware as early as possible to 
+ * prevent glitches or hardware issues.
+ */
+extern void APP_earlyInit(void);
+
+
+/*
+ * Optional, Q83 only, both off unless defined in module.h:
+ *   VLCB_DEFAULT_ISR_RESET  the default interrupt handler resets instead of returning
+ *   VLCB_DEFAULT_ISR_HOOK   ... after calling APP_unhandledInterrupt()
+ */
+#ifdef VLCB_DEFAULT_ISR_HOOK
+#ifndef VLCB_DEFAULT_ISR_RESET
+#error "VLCB_DEFAULT_ISR_HOOK needs VLCB_DEFAULT_ISR_RESET"
+#endif
+extern void APP_unhandledInterrupt(void);
+#endif
+#if defined(VLCB_POLL_DIVIDER) && ((VLCB_POLL_DIVIDER) < 2 || (VLCB_POLL_DIVIDER) > 255)
+#error "VLCB_POLL_DIVIDER must be 2..255 (b47 LCR-003)"
+#endif
+#if defined(VLCB_VDD_GUARD) && (defined(_18FXXQ83_FAMILY_) || defined(_18F66K80_FAMILY_))
+#ifndef VLCB_VDD_STABLE_MS
+#define VLCB_VDD_STABLE_MS       50
+#endif
+#ifndef VLCB_VDD_STARTUP_MAX_MS
+#define VLCB_VDD_STARTUP_MAX_MS  2000
+#endif
+#ifndef VLCB_VDD_WRITE_WAIT_MS
+#define VLCB_VDD_WRITE_WAIT_MS   5
+#endif
+#ifndef _XTAL_FREQ
+#define _XTAL_FREQ  ((unsigned long)clkMHz * 1000000UL)   /* for __delay_ms(): Fosc, as ticktime.c */
+#endif
+extern uint8_t vlcbVddWaitForWrite(void);  /* nvm.c: the write guard, 1 = rail OK to write (also usable by an application) */
+#endif
 
 /*
  * The default value for the node number.

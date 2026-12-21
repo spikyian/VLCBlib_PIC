@@ -67,7 +67,7 @@
 extern Boolean validStart(uint8_t tableIndex);
 
 // Forward function declarations
-static Processed producerProcessMessage(Message *m);
+static Processed producerProcessMessage(Message *m) __reentrant;   /* KeithB: off the compiled stack - XC8 case 01901775 */
 #ifdef VLCB_DIAG
 static void producerPowerUp(void);
 static DiagnosticVal * producerGetDiagnostic(uint8_t index);
@@ -193,9 +193,9 @@ static DiagnosticVal * producerGetDiagnostic(uint8_t index) {
  */
 static uint8_t producerEsdData(uint8_t index) {
     switch (index){
-        case 0:
-            return PRODUCER_EV_HAPPENING;
         case 1:
+            return PRODUCER_EV_HAPPENING;
+        case 2:
             return HAPPENING_SIZE;
         default:
             return 0;
@@ -286,7 +286,7 @@ Boolean sendProducedEvent(Happening happening, EventState onOff) {
  */
 void deleteHappeningRange(Happening happening, uint8_t number) {
     uint8_t tableIndex;
-    for (tableIndex=0; tableIndex < NUM_EVENTS; tableIndex++) {
+    for (tableIndex=0; tableIndex < PARAM_NUM_EVENTS; tableIndex++) {
         if ( validStart(tableIndex)) {
             EventTableFlags f;
             Happening h;
@@ -300,6 +300,6 @@ void deleteHappeningRange(Happening happening, uint8_t number) {
             }                
         }
     }
-    flushFlashBlock();
+    flushFlashPage();
     rebuildHashtable();
 }

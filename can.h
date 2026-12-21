@@ -45,7 +45,7 @@
 /**
  * @file
  * @brief
- * Implementation of the VLCB CAN service. 
+ * Declaration of the VLCB CAN service. 
  * @details
  * Uses Controller Area Network to carry VLCB messages.
  * This implementation works with the PIC18 ECAN.
@@ -128,6 +128,16 @@ typedef enum CanidResult {
     CANID_FAIL,
     CANID_OK
 } CanidResult;
+
+/** 
+ * Default the drain timeout to 500ms.
+ * canWaitForTxQueueToDrain() busy-waits for up to TX_DRAIN_TIMEOUT_MS, clearing the
+ * watchdog through VLCB_CLRWDT() (see vlcb.h) as it goes. NNRSM and BOOTM write their
+ * state before the drain and reset after it.
+ */
+#ifndef TX_DRAIN_TIMEOUT_MS
+#define TX_DRAIN_TIMEOUT_MS 500
+#endif
 
 #if defined(_18F66K80_FAMILY_)
     #define TXBnIE      PIE5bits.TXBnIE

@@ -46,6 +46,9 @@
 #include "timedResponse.h"
 #include "statusLeds.h"
 #include "mns.h"
+#ifdef ASYNC_EEPROM
+#include "asyncEEPROM.h"
+#endif
 
 /** @mainpage VLCB
  * *************************************************************************
@@ -263,210 +266,12 @@
  */
 
 #if defined(_18F66K80_FAMILY_) 
-// CONFIG1L
-#pragma config RETEN =     OFF      // VREG Sleep Enable bit (Ultra low-power regulator is Disabled (Controlled by REGSLP bit))
-#pragma config INTOSCSEL = HIGH // LF-INTOSC Low-power Enable bit (LF-INTOSC in High-power mode during Sleep)
-#pragma config SOSCSEL =   DIG    // SOSC Power Selection and mode Configuration bits (Digital (SCLKI) mode)
-#pragma config XINST =     OFF      // Extended Instruction Set (Disabled)
-
-// CONFIG1H
-#pragma config FOSC =      HS1       // Oscillator (HS oscillator (Medium power, 4 MHz - 16 MHz))
-#pragma config PLLCFG =    OFF      // PLL x4 Enable bit (Disabled)
-#pragma config FCMEN =     OFF      // Fail-Safe Clock Monitor (Disabled)
-#pragma config IESO =      OFF       // Internal External Oscillator Switch Over Mode (Disabled)
-
-// CONFIG2L
-#pragma config PWRTEN =    ON      // Power Up Timer (Enabled)
-#pragma config BOREN =     SBORDIS      // Brown Out Detect (Disabled in hardware, SBOREN disabled)
-#pragma config BORV =      0         // Brown-out Reset Voltage bits (3.0V)
-#pragma config BORPWR =    ZPBORMV // BORMV Power level (ZPBORMV instead of BORMV is selected)
-
-// CONFIG2H
-#pragma config WDTEN =     OFF      // Watchdog Timer (WDT disabled in hardware; SWDTEN bit disabled)
-#pragma config WDTPS =     1048576      // Watchdog Postscaler (1:1048576)
-
-// CONFIG3H
-#pragma config CANMX =     PORTB    // ECAN Mux bit (ECAN TX and RX pins are located on RB2 and RB3, respectively)
-#pragma config MSSPMSK =   MSK7   // MSSP address masking (7 Bit address masking mode)
-#pragma config MCLRE =     ON       // Master Clear Enable (MCLR Enabled, RE3 Disabled)
-
-// CONFIG4L
-#pragma config STVREN =    ON      // Stack Overflow Reset (Enabled)
-#pragma config BBSIZ =     BB1K     // Boot Block Size (1K word Boot Block size)
-
-// CONFIG5L
-#pragma config CP0 =       OFF        // Code Protect 00800-01FFF (Disabled)
-#pragma config CP1 =       OFF        // Code Protect 02000-03FFF (Disabled)
-#pragma config CP2 =       OFF        // Code Protect 04000-05FFF (Disabled)
-#pragma config CP3 =       OFF        // Code Protect 06000-07FFF (Disabled)
-
-// CONFIG5H
-#pragma config CPB =       OFF        // Code Protect Boot (Disabled)
-#pragma config CPD =       OFF        // Data EE Read Protect (Disabled)
-
-// CONFIG6L
-#pragma config WRT0 =      OFF       // Table Write Protect 00800-01FFF (Disabled)
-#pragma config WRT1 =      OFF       // Table Write Protect 02000-03FFF (Disabled)
-#pragma config WRT2 =      OFF       // Table Write Protect 04000-05FFF (Disabled)
-#pragma config WRT3 =      OFF       // Table Write Protect 06000-07FFF (Disabled)
-
-// CONFIG6H
-#pragma config WRTC =      OFF       // Config. Write Protect (Disabled)
-#pragma config WRTB =      OFF       // Table Write Protect Boot (Disabled)
-#pragma config WRTD =      OFF       // Data EE Write Protect (Disabled)
-
-// CONFIG7L
-#pragma config EBTR0 =     OFF      // Table Read Protect 00800-01FFF (Disabled)
-#pragma config EBTR1 =     OFF      // Table Read Protect 02000-03FFF (Disabled)
-#pragma config EBTR2 =     OFF      // Table Read Protect 04000-05FFF (Disabled)
-#pragma config EBTR3 =     OFF      // Table Read Protect 06000-07FFF (Disabled)
-
-// CONFIG7H
-#pragma config EBTRB =     OFF      // Table Read Protect Boot (Disabled)
-
+// K80 Configuration bits
+#include "vlcb_config_k80.h"
 #endif
 #if defined(_18FXXQ83_FAMILY_)
-// Configuration bits: selected in the GUI
-
-//CONFIG1
-#pragma config FEXTOSC = HS     // External Oscillator Selection->HS (crystal oscillator) above 8 MHz
-//#pragma config RSTOSC = HFINTOSC_64MHZ     // Reset Oscillator Selection->HFINTOSC with HFFRQ = 64 MHz and CDIV = 1:1
-#pragma config RSTOSC = EXTOSC     // External oscillator as per FEXTOSC
-
-//CONFIG2
-#pragma config CLKOUTEN = OFF     // Clock out Enable bit->CLKOUT function is disabled
-#pragma config PR1WAY =  ON     // PRLOCKED One-Way Set Enable bit->PRLOCKED bit can be cleared and set only once
-#pragma config CSWEN =   ON     // Clock Switch Enable bit->Writing to NOSC and NDIV is allowed
-#pragma config JTAGEN =  OFF     // JTAG Enable bit->Disable JTAG Boundary Scan mode, JTAG pins revert to user functions
-#pragma config FCMEN =   ON     // Fail-Safe Clock Monitor Enable bit->Fail-Safe Clock Monitor enabled
-#pragma config FCMENP =  ON     // Fail-Safe Clock Monitor -Primary XTAL Enable bit->FSCM timer will set FSCMP bit and OSFIF interrupt on Primary XTAL failure
-#pragma config FCMENS =  ON     // Fail-Safe Clock Monitor -Secondary XTAL Enable bit->FSCM timer will set FSCMS bit and OSFIF interrupt on Secondary XTAL failure
-
-//CONFIG3
-#pragma config MCLRE =   EXTMCLR     // MCLR Enable bit->If LVP = 0, MCLR pin is MCLR; If LVP = 1, RE3 pin function is MCLR 
-#pragma config PWRTS =   PWRT_64     // Power-up timer selection bits->PWRT is disabled
-#pragma config MVECEN =  ON     // Multi-vector enable bit->Interrupt contoller uses vector table to prioritze interrupts
-#pragma config IVT1WAY = ON     // IVTLOCK bit One-way set enable bit->IVTLOCKED bit can be cleared and set only once
-#pragma config LPBOREN = OFF     // Low Power BOR Enable bit->Low-Power BOR disabled
-#pragma config BOREN =   SBORDIS     // Brown-out Reset Enable bits->Brown-out Reset enabled , SBOREN bit is ignored
-
-//CONFIG4
-#pragma config BORV =    VBOR_2P7     // Brown-out Reset Voltage Selection bits->Brown-out Reset Voltage (VBOR) set to 2.7V
-#pragma config ZCD =     OFF     // ZCD Disable bit->ZCD module is disabled. ZCD can be enabled by setting the ZCDSEN bit of ZCDCON
-#pragma config PPS1WAY = ON     // PPSLOCK bit One-Way Set Enable bit->PPSLOCKED bit can be cleared and set only once; PPS registers remain locked after one clear/set cycle
-#pragma config STVREN =  ON     // Stack Full/Underflow Reset Enable bit->Stack full/underflow will cause Reset
-#pragma config LVP =     ON     // Low Voltage Programming Enable bit->Low voltage programming enabled. MCLR/VPP pin function is MCLR. MCLRE configuration bit is ignored
-#pragma config XINST =   OFF     // Extended Instruction Set Enable bit->Extended Instruction Set and Indexed Addressing Mode disabled
-
-//CONFIG5
-#pragma config WDTCPS =  WDTCPS_31     // WDT Period selection bits->Divider ratio 1:65536; software control of WDTPS
-#pragma config WDTE =    OFF     // WDT operating mode->WDT Disabled; SWDTEN is ignored
-
-//CONFIG6
-#pragma config WDTCWS =  WDTCWS_7     // WDT Window Select bits->window always open (100%); software control; keyed access not required
-#pragma config WDTCCS =  SC     // WDT input clock selector->Software Control
-
-//CONFIG7
-#pragma config BBSIZE =  BBSIZE_512     // Boot Block Size selection bits->Boot Block size is 512 words
-#pragma config BBEN =    ON     // Boot Block enable bit->Boot block enabled
-#pragma config SAFEN =   OFF     // Storage Area Flash enable bit->SAF disabled
-
-//CONFIG8
-#pragma config WRTB =    ON     // Boot Block Write Protection bit->Boot Block Write protected
-#pragma config WRTC =    ON     // Configuration Register Write Protection bit->Configuration registers Write protected
-#pragma config WRTD =    OFF     // Data EEPROM Write Protection bit->Data EEPROM not Write protected
-#pragma config WRTSAF =  OFF     // SAF Write protection bit->SAF not Write Protected
-#pragma config WRTAPP =  OFF     // Application Block write protection bit->Application Block not write protected
-
-//CONFIG9
-#pragma config BOOTPINSEL = RC5     // CRC on boot output pin selection->CRC on boot output pin is RC5
-#pragma config BPEN =    OFF     // CRC on boot output pin enable bit->CRC on boot output pin disabled
-#pragma config ODCON =   OFF     // CRC on boot output pin open drain bit->Pin drives both high-going and low-going signals
-
-//CONFIG10
-#pragma config CP =      OFF     // PFM and Data EEPROM Code Protection bit->PFM and Data EEPROM code protection disabled
-
-//CONFIG11
-#pragma config BOOTSCEN = OFF     // CRC on boot scan enable for boot area->CRC on boot will not include the boot area of program memory in its calculation
-#pragma config BOOTCOE = HALT     // CRC on boot Continue on Error for boot areas bit->CRC on boot will stop device if error is detected in boot areas
-#pragma config APPSCEN = OFF     // CRC on boot application code scan enable->CRC on boot will not include the application area of program memory in its calculation
-#pragma config SAFSCEN = OFF     // CRC on boot SAF area scan enable->CRC on boot will not include the SAF area of program memory in its calculation
-#pragma config DATASCEN = OFF     // CRC on boot Data EEPROM scan enable->CRC on boot will not include data EEPROM in its calculation
-#pragma config CFGSCEN = OFF     // CRC on boot Config fuses scan enable->CRC on boot will not include the configuration fuses in its calculation
-#pragma config COE = HALT     // CRC on boot Continue on Error for non-boot areas bit->CRC on boot will stop device if error is detected in non-boot areas
-#pragma config BOOTPOR = OFF     // Boot on CRC Enable bit->CRC on boot will not run
-
-//CONFIG12
-#pragma config BCRCPOLT = hFF     // Boot Sector Polynomial for CRC on boot bits 31-24->Bits 31:24 of BCRCPOL are 0xFF
-
-//CONFIG13
-#pragma config BCRCPOLU = hFF     // Boot Sector Polynomial for CRC on boot bits 23-16->Bits 23:16 of BCRCPOL are 0xFF
-
-//CONFIG14
-#pragma config BCRCPOLH = hFF     // Boot Sector Polynomial for CRC on boot bits 15-8->Bits 15:8 of BCRCPOL are 0xFF
-
-//CONFIG15
-#pragma config BCRCPOLL = hFF     // Boot Sector Polynomial for CRC on boot bits 7-0->Bits 7:0 of BCRCPOL are 0xFF
-
-//CONFIG16
-#pragma config BCRCSEEDT = hFF     // Boot Sector Seed for CRC on boot bits 31-24->Bits 31:24 of BCRCSEED are 0xFF
-
-//CONFIG17
-#pragma config BCRCSEEDU = hFF     // Boot Sector Seed for CRC on boot bits 23-16->Bits 23:16 of BCRCSEED are 0xFF
-
-//CONFIG18
-#pragma config BCRCSEEDH = hFF     // Boot Sector Seed for CRC on boot bits 15-8->Bits 15:8 of BCRCSEED are 0xFF
-
-//CONFIG19
-#pragma config BCRCSEEDL = hFF     // Boot Sector Seed for CRC on boot bits 7-0->Bits 7:0 of BCRCSEED are 0xFF
-
-//CONFIG20
-#pragma config BCRCEREST = hFF     // Boot Sector Expected Result for CRC on boot bits 31-24->Bits 31:24 of BCRCERES are 0xFF
-
-//CONFIG21
-#pragma config BCRCERESU = hFF     // Boot Sector Expected Result for CRC on boot bits 23-16->Bits 23:16 of BCRCERES are 0xFF
-
-//CONFIG22
-#pragma config BCRCERESH = hFF     // Boot Sector Expected Result for CRC on boot bits 15-8->Bits 15:8 of BCRCERES are 0xFF
-
-//CONFIG23
-#pragma config BCRCERESL = hFF     // Boot Sector Expected Result for CRC on boot bits 7-0->Bits 7:0 of BCRCERES are 0xFF
-
-//CONFIG24
-#pragma config CRCPOLT = hFF     // Non-Boot Sector Polynomial for CRC on boot bits 31-24->Bits 31:24 of CRCPOL are 0xFF
-
-//CONFIG25
-#pragma config CRCPOLU = hFF     // Non-Boot Sector Polynomial for CRC on boot bits 23-16->Bits 23:16 of CRCPOL are 0xFF
-
-//CONFIG26
-#pragma config CRCPOLH = hFF     // Non-Boot Sector Polynomial for CRC on boot bits 15-8->Bits 15:8 of CRCPOL are 0xFF
-
-//CONFIG27
-#pragma config CRCPOLL = hFF     // Non-Boot Sector Polynomial for CRC on boot bits 7-0->Bits 7:0 of CRCPOL are 0xFF
-
-//CONFIG28
-#pragma config CRCSEEDT = hFF     // Non-Boot Sector Seed for CRC on boot bits 31-24->Bits 31:24 of CRCSEED are 0xFF
-
-//CONFIG29
-#pragma config CRCSEEDU = hFF     // Non-Boot Sector Seed for CRC on boot bits 23-16->Bits 23:16 of CRCSEED are 0xFF
-
-//CONFIG30
-#pragma config CRCSEEDH = hFF     // Non-Boot Sector Seed for CRC on boot bits 15-8->Bits 15:8 of CRCSEED are 0xFF
-
-//CONFIG31
-#pragma config CRCSEEDL = hFF     // Non-Boot Sector Seed for CRC on boot bits 7-0->Bits 7:0 of CRCSEED are 0xFF
-
-//CONFIG32
-#pragma config CRCEREST = hFF     // Non-Boot Sector Expected Result for CRC on boot bits 31-24->Bits 31:24 of CRCERES are 0xFF
-
-//CONFIG33
-#pragma config CRCERESU = hFF     // Non-Boot Sector Expected Result for CRC on boot bits 23-16->Bits 23:16 of CRCERES are 0xFF
-
-//CONFIG34
-#pragma config CRCERESH = hFF     // Non-Boot Sector Expected Result for CRC on boot bits 15-8->Bits 15:8 of CRCERES are 0xFF
-
-//CONFIG35
-#pragma config CRCERESL = hFF     // Non-Boot Sector Expected Result for CRC on boot bits 7-0->Bits 7:0 of CRCERES are 0xFF
+//Q83 Configuration bits
+#include "vlcb_config_q83.h"
 
 #endif
 
@@ -485,59 +290,62 @@ const Priority priorities[256] = {
     pABOVE,   // OPC_RTOF=0x08,
     pABOVE,   // OPC_RTON=0x09,
     pHIGH,   // OPC_RESTP=0x0A,
+            pNORMAL,    // 0x0B,
     pNORMAL,   // OPC_RSTAT=0x0C,
     pLOW,   // OPC_QNN=0x0D,
+            pNORMAL,    // 0x0E,
+            pNORMAL,    // 0x0F,
     pLOW,   // OPC_RQNP=0x10,
     pNORMAL,   // OPC_RQMN=0x11,
-            pNORMAL,    // 0x12
-            pNORMAL,    // 0x13
-            pNORMAL,    // 0x14
-            pNORMAL,    // 0x15
-            pNORMAL,    // 0x16
-            pNORMAL,    // 0x17
-            pNORMAL,    // 0x18
-            pNORMAL,    // 0x19
-            pNORMAL,    // 0x1A
-            pNORMAL,    // 0x1B
-            pNORMAL,    // 0x1C
-            pNORMAL,    // 0x1D
-            pNORMAL,    // 0x1E
-            pNORMAL,    // 0x1F
-            pNORMAL,    // 0x20
+            pNORMAL,    // 0x12,
+            pNORMAL,    // 0x13,
+            pNORMAL,    // 0x14,
+            pNORMAL,    // 0x15,
+            pNORMAL,    // 0x16,
+            pNORMAL,    // 0x17,
+            pNORMAL,    // 0x18,
+            pNORMAL,    // 0x19,
+            pNORMAL,    // 0x1A,
+            pNORMAL,    // 0x1B,
+            pNORMAL,    // 0x1C,
+            pNORMAL,    // 0x1D,
+            pNORMAL,    // 0x1E,
+            pNORMAL,    // 0x1F,
+            pNORMAL,    // 0x20,
     pNORMAL,   // OPC_KLOC=0x21,
     pNORMAL,   // OPC_QLOC=0x22,
     pNORMAL,   // OPC_DKEEP=0x23,
-            pNORMAL,    // 0x24
-            pNORMAL,    // 0x25
-            pNORMAL,    // 0x26
-            pNORMAL,    // 0x27
-            pNORMAL,    // 0x28
-            pNORMAL,    // 0x29
-            pNORMAL,    // 0x2A
-            pNORMAL,    // 0x2B
-            pNORMAL,    // 0x2C
-            pNORMAL,    // 0x2D
-            pNORMAL,    // 0x2E
-            pNORMAL,    // 0x2F
+            pNORMAL,    // 0x24,
+            pNORMAL,    // 0x25,
+            pNORMAL,    // 0x26,
+            pNORMAL,    // 0x27,
+            pNORMAL,    // 0x28,
+            pNORMAL,    // 0x29,
+            pNORMAL,    // 0x2A,
+            pNORMAL,    // 0x2B,
+            pNORMAL,    // 0x2C,
+            pNORMAL,    // 0x2D,
+            pNORMAL,    // 0x2E,
+            pNORMAL,    // 0x2F,
     pNORMAL,   // OPC_DBG1=0x30,
-            pNORMAL,    // 0x31
-            pNORMAL,    // 0x32
-            pNORMAL,    // 0x33
-            pNORMAL,    // 0x34
-            pNORMAL,    // 0x35
-            pNORMAL,    // 0x36
-            pNORMAL,    // 0x37
-            pNORMAL,    // 0x38
-            pNORMAL,    // 0x39
-            pNORMAL,    // 0x3A
-            pNORMAL,    // 0x3B
-            pNORMAL,    // 0x3C
-            pNORMAL,    // 0x3D
-            pNORMAL,    // 0x3E
-    pNORMAL,    // OPC_EXTC=0x3F
+            pNORMAL,    // 0x31,
+            pNORMAL,    // 0x32,
+            pNORMAL,    // 0x33,
+            pNORMAL,    // 0x34,
+            pNORMAL,    // 0x35,
+            pNORMAL,    // 0x36,
+            pNORMAL,    // 0x37,
+            pNORMAL,    // 0x38,
+            pNORMAL,    // 0x39,
+            pNORMAL,    // 0x3A,
+            pNORMAL,    // 0x3B,
+            pNORMAL,    // 0x3C,
+            pNORMAL,    // 0x3D,
+            pNORMAL,    // 0x3E,
+    pNORMAL,    // OPC_EXTC=0x3F,
     pNORMAL,   // OPC_RLOC=0x40,
     pNORMAL,   // OPC_QCON=0x41,
-    pLOW,   // OPC_SNN=0x42,
+    pLOW,      // OPC_SNN=0x42,
     pNORMAL,   // OPC_ALOC=0x43,
     pNORMAL,   // OPC_STMOD=0x44,
     pNORMAL,   // OPC_PCON=0x45,
@@ -546,10 +354,10 @@ const Priority priorities[256] = {
     pNORMAL,   // OPC_DFLG=0x48,
     pNORMAL,   // OPC_DFNON=0x49,
     pNORMAL,   // OPC_DFNOF=0x4A,
-            pNORMAL,    // 0x4B
+            pNORMAL,    // 0x4B,
     pLOW,   // OPC_SSTAT=0x4C,
-            pNORMAL,    // 0x4D
-            pNORMAL,    // 0x4E
+            pNORMAL,    // 0x4D,
+            pNORMAL,    // 0x4E,
     pLOW,   // OPC_NNRSM=0x4F,
     pLOW,   // OPC_RQNN=0x50,
     pLOW,   // OPC_NNREL=0x51,
@@ -569,18 +377,19 @@ const Priority priorities[256] = {
     pLOW,   // OPC_EXTC1=0x5F,
     pNORMAL,   // OPC_DFUN=0x60,
     pNORMAL,   // OPC_GLOC=0x61,
+            pNORMAL,    // 0x62,
     pNORMAL,   // OPC_ERR=0x63,
-            pNORMAL,    // 0x64
-            pNORMAL,    // 0x65
+            pNORMAL,    // 0x64,
+            pNORMAL,    // 0x65,
     pHIGH,   // OPC_SQU=0x66,
-            pNORMAL,    // 0x67
-            pNORMAL,    // 0x68
-            pNORMAL,    // 0x69
-            pNORMAL,    // 0x6A
-            pNORMAL,    // 0x6B
-            pNORMAL,    // 0x6C
-            pNORMAL,    // 0x6D
-            pNORMAL,    // 0x6E
+            pNORMAL,    // 0x67,
+            pNORMAL,    // 0x68,
+            pNORMAL,    // 0x69,
+            pNORMAL,    // 0x6A,
+            pNORMAL,    // 0x6B,
+            pNORMAL,    // 0x6C,
+            pNORMAL,    // 0x6D,
+            pNORMAL,    // 0x6E,
     pLOW,   // OPC_CMDERR=0x6F,
     pLOW,   // OPC_EVNLF=0x70,
     pLOW,   // OPC_NVRD=0x71,
@@ -589,31 +398,31 @@ const Priority priorities[256] = {
     pLOW,   // OPC_NUMEV=0x74,
     pLOW,   // OPC_CANID=0x75,
     pLOW,   // OPC_MODE=0x76,
-            pNORMAL,    // 0x77
+            pNORMAL,    // 0x77,
     pLOW,   // OPC_RQSD=0x78,
-            pNORMAL,    // 0x79
-            pNORMAL,    // 0x7A
-            pNORMAL,    // 0x7B
-            pNORMAL,    // 0x7C
-            pNORMAL,    // 0x7D
-            pNORMAL,    // 0x7E
+            pNORMAL,    // 0x79,
+            pNORMAL,    // 0x7A,
+            pNORMAL,    // 0x7B,
+            pNORMAL,    // 0x7C,
+            pNORMAL,    // 0x7D,
+            pNORMAL,    // 0x7E,
     pLOW,   // OPC_EXTC2=0x7F,
     pNORMAL,   // OPC_RDCC3=0x80,
-            pNORMAL,    // 0x81
+            pNORMAL,    // 0x81,
     pNORMAL,   // OPC_WCVO=0x82,
     pNORMAL,   // OPC_WCVB=0x83,
     pNORMAL,   // OPC_QCVS=0x84,
     pNORMAL,   // OPC_PCVS=0x85,
-            pNORMAL,    // 0x86
+            pNORMAL,    // 0x86,
     pLOW,   // OPC_RDGN=0x87,
-            pNORMAL,    // 0x88
-            pNORMAL,    // 0x89
-            pNORMAL,    // 0x8A
-            pNORMAL,    // 0x8B
-            pNORMAL,    // 0x8C
-            pNORMAL,    // 0x8D
+            pNORMAL,    // 0x88,
+            pNORMAL,    // 0x89,
+            pNORMAL,    // 0x8A,
+            pNORMAL,    // 0x8B,
+            pNORMAL,    // 0x8C,
+            pNORMAL,    // 0x8D,
     pLOW,   // OPC_NVSETRD=0x8E,
-            pNORMAL,    // 0x8F
+            pNORMAL,    // 0x8F,
     pLOW,   // OPC_ACON=0x90,
     pLOW,   // OPC_ACOF=0x91,
     pLOW,   // OPC_AREQ=0x92,
@@ -629,22 +438,22 @@ const Priority priorities[256] = {
     pLOW,   // OPC_REVAL=0x9C,
     pLOW,   // OPC_ARSON=0x9D,
     pLOW,   // OPC_ARSOF=0x9E,
-    pLOW,   // OPC_EXTC3=0x9F
+    pLOW,   // OPC_EXTC3=0x9F,
     pNORMAL,   // OPC_RDCC4=0xA0,
-            pNORMAL,    // 0xA1
+            pNORMAL,    // 0xA1,
     pNORMAL,   // OPC_WCVS=0xA2,
-            pNORMAL,    // 0xA3
-            pNORMAL,    // 0xA4
-            pNORMAL,    // 0xA5
-            pNORMAL,    // 0xA6
-            pNORMAL,    // 0xA7
-            pNORMAL,    // 0xA8
-            pNORMAL,    // 0xA9
-            pNORMAL,    // 0xAA
+            pNORMAL,    // 0xA3,
+            pNORMAL,    // 0xA4,
+            pNORMAL,    // 0xA5,
+            pNORMAL,    // 0xA6,
+            pNORMAL,    // 0xA7,
+            pNORMAL,    // 0xA8,
+            pNORMAL,    // 0xA9,
+            pNORMAL,    // 0xAA,
     pLOW,   // OPC_HEARTB=0xAB,
     pLOW,   // OPC_SD=0xAC,
-            pNORMAL,    // 0xAD
-            pNORMAL,    // 0xAE
+            pNORMAL,    // 0xAD,
+            pNORMAL,    // 0xAE,
     pLOW,   // OPC_GRSP=0xAF,
     pLOW,   // OPC_ACON1=0xB0,
     pLOW,   // OPC_ACOF1=0xB1,
@@ -653,30 +462,30 @@ const Priority priorities[256] = {
     pLOW,   // OPC_AROF1=0xB4,
     pLOW,   // OPC_NEVAL=0xB5,
     pLOW,   // OPC_PNN=0xB6,
-           pNORMAL,    // 0xB7
+           pNORMAL,    // 0xB7,
     pLOW,   // OPC_ASON1=0xB8,
     pLOW,   // OPC_ASOF1=0xB9,
-           pNORMAL,    // 0xBA
-           pNORMAL,    // 0xBB
-           pNORMAL,    // 0xBC
+           pNORMAL,    // 0xBA,
+           pNORMAL,    // 0xBB,
+           pNORMAL,    // 0xBC,
     pLOW,   // OPC_ARSON1=0xBD,
     pLOW,   // OPC_ARSOF1=0xBE,
     pLOW,   // OPC_EXTC4=0xBF,
     pNORMAL,   // OPC_RDCC5=0xC0,
     pNORMAL,   // OPC_WCVOA=0xC1,
     pNORMAL,   // OPC_CABDAT=0xC2,
-           pNORMAL,    // 0xC3
-           pNORMAL,    // 0xC4
-           pNORMAL,    // 0xC5
-           pNORMAL,    // 0xC6
+           pNORMAL,    // 0xC3,
+           pNORMAL,    // 0xC4,
+           pNORMAL,    // 0xC5,
+           pNORMAL,    // 0xC6,
     pLOW,   // OPC_DGN=0xC7,
-           pNORMAL,    // 0xC8
-           pNORMAL,    // 0xC9
-           pNORMAL,    // 0xCA
-           pNORMAL,    // 0xCB
-           pNORMAL,    // 0xCC
-           pNORMAL,    // 0xCD
-           pNORMAL,    // 0xCE
+           pNORMAL,    // 0xC8,
+           pNORMAL,    // 0xC9,
+           pNORMAL,    // 0xCA,
+           pNORMAL,    // 0xCB,
+           pNORMAL,    // 0xCC,
+           pNORMAL,    // 0xCD,
+           pNORMAL,    // 0xCE,
     pNORMAL,   // OPC_FCLK=0xCF,
     pLOW,   // OPC_ACON2=0xD0,
     pLOW,   // OPC_ACOF2=0xD1,
@@ -684,13 +493,13 @@ const Priority priorities[256] = {
     pLOW,   // OPC_EVANS=0xD3,
     pLOW,   // OPC_ARON2=0xD4,
     pLOW,   // OPC_AROF2=0xD5,
-           pNORMAL,    // 0xD6
-           pNORMAL,    // 0xD7
+           pNORMAL,    // 0xD6,
+           pNORMAL,    // 0xD7,
     pLOW,   // OPC_ASON2=0xD8,
     pLOW,   // OPC_ASOF2=0xD9,
-           pNORMAL,    // 0xDA
-           pNORMAL,    // 0xDB
-           pNORMAL,    // 0xDC
+           pNORMAL,    // 0xDA,
+           pNORMAL,    // 0xDB,
+           pNORMAL,    // 0xDC,
     pLOW,   // OPC_ARSON2=0xDD,
     pLOW,   // OPC_ARSOF2=0xDE,
     pLOW,   // OPC_EXTC5=0xDF,
@@ -698,17 +507,17 @@ const Priority priorities[256] = {
     pNORMAL,   // OPC_PLOC=0xE1,
     pLOW,   // OPC_NAME=0xE2,
     pNORMAL,   // OPC_STAT=0xE3,
-           pNORMAL,    // 0xE4
-           pNORMAL,    // 0xE5
+           pNORMAL,    // 0xE4,
+           pNORMAL,    // 0xE5,
     pLOW,   // OPC_ENACK=0xE6,
     pLOW,   // OPC_ESD=0xE7,
-           pNORMAL,    // 0xE8
+           pNORMAL,    // 0xE8,
     pLOW,   // OPC_DTXC=0xE9,
-           pNORMAL,    // 0xEA
-           pNORMAL,    // 0xEB
-           pNORMAL,    // 0xEC
-           pNORMAL,    // 0xED
-           pNORMAL,    // 0xEE
+           pNORMAL,    // 0xEA,
+           pNORMAL,    // 0xEB,
+           pNORMAL,    // 0xEC,
+           pNORMAL,    // 0xED,
+           pNORMAL,    // 0xEE,
     pLOW,   // OPC_PARAMS=0xEF,
     pLOW,   // OPC_ACON3=0xF0,
     pLOW,   // OPC_ACOF3=0xF1,
@@ -722,9 +531,10 @@ const Priority priorities[256] = {
     pLOW,   // OPC_ASOF3=0xF9,
     pLOW,   // OPC_DDES=0xFA,
     pLOW,   // OPC_DDRS=0xFB,
+    pLOW,   // OPC_DDWS=0xFC,
     pLOW,   // OPC_ARSON3=0xFD,
-    pLOW,   // OPC_ARSOF3=0xFE
-           pNORMAL,    // 0xFF
+    pLOW,   // OPC_ARSOF3=0xFE,
+           pNORMAL,    // 0xFF,
 };
 
 #ifdef BOOTLOADER_PRESENT
@@ -732,6 +542,68 @@ const Priority priorities[256] = {
 #pragma romdata BOOTFLAG
 uint8_t eeBootFlag = 0;
 #endif
+
+/* Main loop pacing. Both optional; undefined (or 1) is today's behaviour.
+ * VLCB_LOOPS_PER_POLL n     loop() runs n times for each call of poll()
+ * VLCB_MESSAGES_PER_POLL m  poll() takes up to m waiting frames when it runs
+ * Receive capacity is m/n frames per loop() pass.
+ */
+#ifndef VLCB_LOOPS_PER_POLL
+#define VLCB_LOOPS_PER_POLL     1
+#endif
+#ifndef VLCB_MESSAGES_PER_POLL
+#define VLCB_MESSAGES_PER_POLL  1
+#endif
+
+/* Startup delay control 
+ * VLCB_VDD_GUARD  (Q83 and K80 families)
+ *   Defined to the family's own HLVD level code - Q83: HLVDCON1 SEL (DS40002265C
+ *   50.4.6; 0x0B = 3.64/4.00/4.36 V min/typ/max); K80: HLVDL<3:0> (DS30009977G
+ *   D420; 0x0B = 3.82/3.91/4.10 V, the nearest to the Q83's 0x0B). Replaces the
+ *   fixed ~1 s start-up delay with a wait for the supply:
+ *   - main() enables HLVD at that level and waits until Vdd has been above it
+ *     for VLCB_VDD_STABLE_MS (default 50) continuously, giving up and going on
+ *     after VLCB_VDD_STARTUP_MAX_MS (default 2000) so a marginal supply still
+ *     boots. A supply that is already up boots in ~50 ms instead of ~1 s.
+ *
+ * VLCB_VDD_WRITE_GUARD  (Q83 and K80 families; needs VLCB_VDD_GUARD)
+ *   Defined (no value) to also guard every NVM write, using the HLVD that
+ *   VLCB_VDD_GUARD has set up and turned on:
+ *   - writeNVM() (EEPROM byte, flash page) first waits up to
+ *     VLCB_VDD_WRITE_WAIT_MS (default 5) for Vdd to be above the level. If it
+ *     still is not, the write is REFUSED: an EEPROM byte returns
+ *     GRSP_INVALID_COMMAND_PARAMETER and counts a MEMERRS diagnostic; a flash
+ *     page stays pending (writeNeeded) and is retried at the next flush. A
+ *     dip that long is not a transient - it is the rail sagging or going
+ *     away - and a write made into it is the corruption; a refused write is
+ *     only data not saved. (Blocking longer would stall the main loop: a
+ *     factory reset is hundreds of writes.) This is what a brown-out reset
+ *     cannot do: BOR acts AFTER Vdd has dropped, and a reset during a write
+ *     is itself the corruption; the guard keeps writes out of the dip - and
+ *     out of power-down - in the first place. (nvm.c)
+ *     With ASYNC_EEPROM the background writer does not wait: while the rail is
+ *     low it starts no write and tries again on the next poll (BUFFER keeps the
+ *     byte flagged; QUEUE drops the entry as refused after one second).
+ *     flushNVM() before a RESET uses the waiting form. (asyncEEPROM_*.c)
+ *   Without VLCB_VDD_WRITE_GUARD, NVM writes are never refused (as before).
+ * 
+ *   For both: the module must leave the HLVD enabled (PMD on the Q83; it is at reset) and
+ *   may re-programme it to the same level for its own use. K80: HLVDIF is
+ *   level-sensitive (cleared while Vdd is still below, it sets again), which is
+ *   how the K80 branch reads "Vdd above".
+ */
+#if defined(VLCB_VDD_GUARD)
+#ifndef VLCB_VDD_STABLE_MS
+#define VLCB_VDD_STABLE_MS  50
+#endif
+#ifndef VLCB_VDD_STARTUP_MAX_MS
+#define VLCB_VDD_STARTUP_MAX_MS  2000
+#endif
+#endif
+#ifndef _XTAL_FREQ
+#define _XTAL_FREQ  ((unsigned long)clkMHz * 1000000UL)   /* for __delay_ms(): Fosc, as ticktime.c */
+#endif
+
 
 
 /**
@@ -745,7 +617,12 @@ static Message tmpMessage;
  */
 static TickValue timedResponseTime;
 static uint8_t timedResponseDelay;
+static uint32_t timedResponseTicks;   // KeithB b40: delay in ticks, computed once instead of a widening multiply every poll()
 
+/**
+ * Timer value set at the start of each loop.
+ */
+TickValue tickNow;   // KeithB b40: tick value read once per main-loop pass
 
 /**
  * Used to control how often it is checked whether any of the flash buffer
@@ -794,17 +671,22 @@ void setup(void);
  * processing during normal operation.
  */
 void loop(void);
-
+/**
+ * PB_TIMEOUT (0xFF) distinguishes a timeout from a press shorter than one second.
+ */
+#define PB_TIMEOUT 0xFF // KeithB b40: PB_TIMEOUT (0xFF) distinguishes a timeout from a press shorter than one second
 /*
- * Code to ensure that it EEPROM flag is checked then a factoryReset will take 
+ * Code to ensure that after bootloading the version is invalid so that a factoryReset will take 
  * place. Sets the data version to 0xFF
  */
+#if VERSION_NVM_TYPE == EEPROM_NVM_TYPE
 /** @private */
 asm("PSECT eeprom_data,class=EEDATA");
 /** @private */
 asm("ORG " ___mkstr(VERSION_ADDRESS));
 /** @private */
 asm("db 0xFF");
+#endif
 
 /////////////////////////////////////////////
 // SERVICE CHECKING FUNCTIONS
@@ -863,7 +745,7 @@ ServicePresent have(uint8_t id) {
  * Perform the factory reset for all services and VLCB base.
  * VLCB function to perform necessary factory reset functionality and also
  * call the factoryReset function for each service followed by the Application
- * factory reset APP_factoryReset().
+ * factory reset APP_factoryReset(). The NVM version is written last.
  */
 void factoryReset(void) {
     uint8_t i;
@@ -873,10 +755,13 @@ void factoryReset(void) {
             services[i]->factoryReset();
         }
     }
-    // now write the version number
-    writeNVM(VERSION_NVM_TYPE, VERSION_ADDRESS, APP_NVM_VERSION);
-    
     APP_factoryReset();
+
+    // Now write the version number, last and once everything else is in NVM:
+    // a module that loses power part way through the reset finds the old
+    // version at the next start and does the whole reset again.
+    flushNVM();
+    writeNVM(VERSION_NVM_TYPE, VERSION_ADDRESS, APP_NVM_VERSION);
 }
 
 /**
@@ -886,13 +771,13 @@ void factoryReset(void) {
  */
 static void powerUp(void) {
     uint8_t i;
-    uint8_t divider;
        
     // Initialise the Tick timer. Uses low priority interrupts
     initTicker(0);
     initTimedResponse();
     leds_powerUp();
     timedResponseDelay = 5;
+    timedResponseTicks = (uint32_t)timedResponseDelay*ONE_MILI_SECOND;   // KeithB b40
     
     for (i=0; i<NUM_SERVICES; i++) {
         if ((services[i] != NULL) && (services[i]->powerUp != NULL)) {
@@ -911,6 +796,7 @@ static void powerUp(void) {
  */
 void setTimedResponseDelay(uint8_t delay) {
     timedResponseDelay = delay;
+    timedResponseTicks = (uint32_t)delay*ONE_MILI_SECOND;   // KeithB b40
 }
 
 
@@ -918,15 +804,17 @@ void setTimedResponseDelay(uint8_t delay) {
  * Time how long the pb is held down for, with a timeout.
  * 
  * @param timeout number of seconds to wait
- * @return seconds pb held down or 0 for a timeout
+ * @return seconds pb held down or PB_TIMEOUT for a timeout
  */
-uint8_t pbDownTimer(uint8_t timeout) {
+static uint8_t pbDownTimer(uint8_t timeout) {
     // determine how long the button is held for
     pbTimer.val = tickGet();
     while (APP_pbPressed()) {
+        VLCB_CLRWDT();
+        tickRefresh();      // KeithB b40: leds_poll() reads tickNow
         leds_poll();
         if (tickTimeSince(pbTimer) > timeout*ONE_SECOND) {
-            return 0;   // timeout
+            return PB_TIMEOUT;   // timeout
         }
     }
     // no longer pressed
@@ -937,15 +825,17 @@ uint8_t pbDownTimer(uint8_t timeout) {
  * Time how long the pb is released down for, with a timeout.
  * 
  * @param timeout number of seconds to wait
- * @return seconds pb released or 0 for a timeout
+ * @return seconds pb released or PB_TIMEOUT for a timeout
  */
-uint8_t pbUpTimer(uint8_t timeout) {
+static uint8_t pbUpTimer(uint8_t timeout) {
     // determine how long the button is released for
     pbTimer.val = tickGet();
     while (! (APP_pbPressed())) {
+        VLCB_CLRWDT();
+        tickRefresh();      // KeithB b40
         leds_poll();
         if (tickTimeSince(pbTimer) > timeout*ONE_SECOND) {
-            return 0;   // timeout
+            return PB_TIMEOUT;   // timeout
         }
     }
     // now pressed
@@ -970,26 +860,87 @@ static void checkPowerOnPb(void) {
     // check for the push button being pressed at power up
     if (APP_pbPressed()) {
         // determine how long the button is held for
+#ifndef BOOTLOADER_PRESENT
+        /* No bootloader: behind the bootloader the button has already been held
+         * for about 2 s when this timing starts. Without one, time from power-up
+         * for up to 30 s and take the 2 s off, so each band means the same total
+         * hold as on a bootloaded module. */
+        i = pbDownTimer(30);
+        if (i != PB_TIMEOUT) {
+            i = (i >= 2) ? (uint8_t)(i - 2) : 0;
+        }
+#else
         i = pbDownTimer(28);
+#endif
         if (i == 0) {
-            //Timeout
+            // A press shorter than one second: do nothing   KeithB b40
             return;
+        } else if (i == PB_TIMEOUT) {
+            // KeithB b42: held past 28 s - do nothing, but fall through to the release wait
+            // below so mnsPoll() does not see the press (b40 returned here and re-opened the b36 bug)
         } else if (i < 4) {
             APP_testMode();
         } else if (i >= 8) {
             showStatus(STATUS_RESET_WARNING);
             // wait for pb down max 5 seconds
             i = pbUpTimer(5);
-            if (i == 0) {
-                // Timeout
+             if (i == PB_TIMEOUT) {
+                // Timeout   KeithB b40: a release shorter than one second no longer aborts the sequence
                 return;
             }
             i = pbDownTimer(5);
             if ((i>=2) && (i < 4)) {
                 factoryReset();
+                flushNVM(); // the defaults must be on EEPROM before the reset
+                RESET();    // KeithB b35: restart so NV cache and service state reload the defaults
+            }
+        }
+        // KeithB b36: wait for the button to be released and restart the MNS button timer,
+        // otherwise a press that outlived the timeout was seen by mnsPoll() as a >4s press
+        // and dropped the module to Uninitialised.
+        while (APP_pbPressed()) {
+            VLCB_CLRWDT();
+            tickRefresh();      // KeithB b40
+            leds_poll();
+        }
+        pbTimer.val = tickGet();
+    }
+}
+
+/**
+ * Receive and handle one message from the transport. Any messages received are 
+ * passed to the application pre-process, then the services in order and application
+ * post-process. Also updates the RXMESS diagnostic and the status LED.
+ * @return 1 if a frame was taken from the transport (handled or not), 0 if none waiting
+ */
+static uint8_t pollReceiveOne(void) {
+    uint8_t i;
+    Message m;
+    Processed handled = NOT_PROCESSED;
+    if ((transport == NULL) || (transport->receiveMessage == NULL)) return 0;
+    if (!transport->receiveMessage(&m)) return 0;
+    if (m.len > 0) {
+        showStatus(STATUS_MESSAGE_RECEIVED);
+        handled = APP_preProcessMessage(&m); // Call App to check for any opcodes to be handled.
+        if (handled == NOT_PROCESSED) {
+            for (i=0; i<NUM_SERVICES; i++) {
+                if ((services[i] != NULL) && (services[i]->processMessage != NULL)) {
+                    if (services[i]->processMessage(&m) == PROCESSED) {
+                        handled = PROCESSED;
+                        break;
+                    }
+                }
+            }
+            if (handled == NOT_PROCESSED) {     // Call App to check for any opcodes to be handled.
+                handled = APP_postProcessMessage(&m);
             }
         }
     }
+    if (handled) {
+        mnsDiagnostics[MNS_DIAGNOSTICS_RXMESS].asUint++;
+        showStatus(STATUS_MESSAGE_ACTED);
+    }
+    return 1;
 }
 
 /**
@@ -1005,17 +956,17 @@ static void checkPowerOnPb(void) {
  */
 static void poll(void) {
     uint8_t i;
-    Message m;
-    Processed handled;
     
     /* handle any timed responses */
-    if (tickTimeSince(timedResponseTime) > (long)timedResponseDelay*ONE_MILI_SECOND) {
+    // KeithB b40: tick read once per pass (tickNowGet), precomputed timed-response period
+    if (tickTimeSinceNow(timedResponseTime) > timedResponseTicks) {
         pollTimedResponse();
-        timedResponseTime.val = tickGet();
+        timedResponseTime.val = tickNowGet();
     }
-    if (tickTimeSince(flashFlushTime) > ONE_SECOND) {
-        flushFlashBlock();
-        flashFlushTime.val = tickGet();
+    // Flush regularly to ensure NVM is kept up to date.
+    if (tickTimeSinceNow(flashFlushTime) > ONE_SECOND) {
+        flushFlashPage();
+        flashFlushTime.val = tickNowGet();
     }
     /* call any service polls */
     for (i=0; i<NUM_SERVICES; i++) {
@@ -1023,38 +974,28 @@ static void poll(void) {
             services[i]->poll();
         }
     }
+#ifdef ASYNC_EEPROM
+    // Call the Asynchronous EEPROM writer.
+    pollAsyncEEPROM();
+#endif
     
+    // Update the LEDs and handle flashing
     leds_poll();
     
-    // Handle any incoming messages from the transport
-    handled = NOT_PROCESSED;
-    if (transport != NULL) {
-        if (transport->receiveMessage != NULL) {
-            if (transport->receiveMessage(&m)) {
-                if (m.len > 0) {
-                    showStatus(STATUS_MESSAGE_RECEIVED);
-                    handled = APP_preProcessMessage(&m); // Call App to check for any opcodes to be handled. 
-                    if (handled == NOT_PROCESSED) {
-                        for (i=0; i<NUM_SERVICES; i++) {
-                            if ((services[i] != NULL) && (services[i]->processMessage != NULL)) {
-                                if (services[i]->processMessage(&m) == PROCESSED) {
-                                    handled = PROCESSED;
-                                    break;
-                                }
-                            }
-                        }
-                        if (handled == NOT_PROCESSED) {     // Call App to check for any opcodes to be handled. 
-                            handled = APP_postProcessMessage(&m);
-                        }
-                    }
-                }
-            }
-        }
+#if defined(VLCB_MESSAGES_PER_POLL) && (VLCB_MESSAGES_PER_POLL > 1)
+    /* KeithB b45, VLCB_MESSAGES_PER_POLL (module.h, opt-in, default off): take up to
+     * VLCB_MESSAGES_PER_POLL received frames per pass instead of one, stopping as soon as
+     * none is waiting. One frame per pass caps a module's receive rate at its loop
+     * rate (CANCMD: ~765 frames/s, bench 25 Sep 2026, receive FIFO overflowing under a
+     * ~945 frames/s flood). Each frame is handled exactly as below. Modules that do
+     * not define it compile the original block, unchanged. */
+    for (i = 0; i < (uint8_t)VLCB_MESSAGES_PER_POLL; i++) {
+        if (!pollReceiveOne()) break;
     }
-    if (handled) {
-        mnsDiagnostics[MNS_DIAGNOSTICS_RXMESS].asUint++;
-        showStatus(STATUS_MESSAGE_ACTED);
-    }
+#else
+    // Handle a single incoming messages from the transport, if any available.
+    pollReceiveOne();    
+#endif
 }
 
 #if defined(_18F66K80_FAMILY_)
@@ -1260,9 +1201,12 @@ void sendMessage(VlcbOpCodes opc, uint8_t len, uint8_t data1, uint8_t data2, uin
  * which calls the Application's loop() and each service poll().
  */
 void main(void) {
-    uint8_t i;
-    uint8_t t1,t2;
     
+    /* KeithB b46: the application's safe pin state, before anything that takes
+     * time (vlcb.h VLCB_EARLY_INIT). Nothing precedes this. 
+     */
+    APP_earlyInit();
+
     /*
      * Set up the processor clock
      */
@@ -1283,18 +1227,57 @@ void main(void) {
     }
 #endif
     
+#if defined(VLCB_VDD_GUARD)
+    /* KeithB b46, VLCB_VDD_GUARD (vlcb.h): wait for the supply itself rather
+     * than a fixed second - HLVD at the module's level, Vdd above it for
+     * VLCB_VDD_STABLE_MS continuously, bounded by VLCB_VDD_STARTUP_MAX_MS.
+     * The MCP111-450 dongle this replaces did the same thing at 4.5 V. */
+    {
+        uint16_t waited = 0, stable = 0;
+        uint8_t above;
+#if defined(_18FXXQ83_FAMILY_)
+        HLVDCON1 = (uint8_t)(VLCB_VDD_GUARD);
+        HLVDCON0 = 0x80;                             /* EN; OUT = 1 while Vdd is below the level */
+#endif
+#if defined(_18F66K80_FAMILY_)
+        HLVDCON = (uint8_t)(0x10u | ((VLCB_VDD_GUARD) & 0x0Fu));   /* HLVDEN, VDIRMAG 0: flags Vdd at or below the level */
+#endif
+        while (waited < (uint16_t)VLCB_VDD_STARTUP_MAX_MS) {
+            VLCB_CLRWDT();
+            __delay_ms(1);
+            waited++;
+#if defined(_18FXXQ83_FAMILY_)
+            above = HLVDCON0bits.RDY && !HLVDCON0bits.OUT;
+#endif
+#if defined(_18F66K80_FAMILY_)
+            PIR2bits.HLVDIF = 0;                     /* level-sensitive: sets again at once if still below */
+            __delay_us(5);
+            above = HLVDCONbits.IRVST && HLVDCONbits.BGVST && !PIR2bits.HLVDIF;
+#endif
+            if (above) {
+                if (++stable >= (uint16_t)VLCB_VDD_STABLE_MS) break;
+            } else {
+                stable = 0;
+            }
+        }
+    }
+#else
     /* Introduce a startup delay so that the power supply can stabilise */
     /* Without this EEPROM can get corrupted during power up. A  MCP111-450 
      * dongle does resolve this but is unnecessary with this software fix. 
      * Delay is approx 1 second. */
-    for (t1=0; t1<64; t1++) {
-        for (t2=0; t2<255; t2++) {
-            for (i=0; i<255; i++) {
-                // do something innocuous
-                APP_writeLED1(0);
+    {
+        uint8_t i, t1, t2;
+        for (t1=0; t1<64; t1++) {
+            for (t2=0; t2<255; t2++) {
+                for (i=0; i<255; i++) {
+                    // do something innocuous
+                    APP_writeLED1(0);
+                }
             }
         }
     }
+#endif
     
     /*
      * Set up the interrupts
@@ -1311,6 +1294,19 @@ void main(void) {
     IVTLOCK = 0x55;
     IVTLOCK = 0xAA;
     IVTLOCKbits.IVTLOCKED = 0x01; // lock IVT
+    
+    /* KeithB b43 : interrupt priority levels.
+     * The library's own ISRs (CAN errors, TMR0 tick) are LOW priority - their
+     * IPR bits were already written that way for the K80 and are now matched
+     * by their declarations - so an application ISR left HIGH can preempt
+     * them (set its IPR bit explicitly: the reset values are mixed, e.g.
+     * CANIP and CLC1IP reset to low). bothDi()/bothEi() need no change: with
+     * IPEN = 1 the GIE bit is GIEH, and GIEH = 0 still disables ALL
+     * interrupts (DS40002265C INTCON0), so every critical section stays
+     * critical. GIEL is enabled once, here; GIEH stays 0 until bothEi(). */
+    INTCON0bits.IPEN = 1;
+    INTCON0bits.GIEL = 1;
+
 #endif
     
 #if defined(_18FXXQ83_FAMILY_)
@@ -1342,9 +1338,15 @@ void main(void) {
     // enable the interrupts and ready to go
     bothEi();
     while(1) {
-        // poll the services as quickly as possible.
-        // up to service to ignore the polls it doesn't need.
+        tickNow.val = tickGet();
+#if VLCB_LOOPS_PER_POLL > 1
+        if (++loopsSincePoll >= (uint8_t)VLCB_LOOPS_PER_POLL) {
+            loopsSincePoll = 0;
+            poll();
+        }
+#else
         poll();
+#endif
         loop();
     }
 }
@@ -1369,6 +1371,30 @@ void __interrupt(low_priority) __section("mainSec") isrLow() {
 #if defined(_18FXXQ83_FAMILY_)
 void __interrupt(irq(default), base(IVT_BASE)) DEFAULT_ISR(void)
 {
-// Unhandled interrupts go here
+/* Unhandled interrupts go here.
+ * It is likely that an unhandled interrupt will cause the CPU to spin as the
+ * interrupt flag will not be cleared and this ISR will be immediately re-entered
+ * after exit from this ISR.
+ * 
+ * For Q83 the VLCB framework uses the IVT so that if the application requires an
+ * interrupt then it should also define and hook in its own ISR.
+ * For K80 an application's ISR needs to be explicitly called and probably best done
+ * using an application specific service and using the Service ISR function. 
+ * 
+ * This default handler could call RESET() but that isn't any better to debug.
+ */
+#ifdef VLCB_DEFAULT_ISR_RESET
+    /* Opt-in: an enabled source with no handler never has its flag cleared, so
+     * returning re-enters this handler forever - a silent hang when the watchdog
+     * is off. Reset instead; after the restart PCON0.RI shows a RESET instruction
+     * caused it. With VLCB_DEFAULT_ISR_HOOK the application can record the event
+     * first (for example in RAM or EEPROM, to report after the restart), which
+     * makes it easier to find than a hang. The hook must not expect to return
+     * to normal operation. Undefined: empty body, as before. */
+#ifdef VLCB_DEFAULT_ISR_HOOK
+    APP_unhandledInterrupt();
+#endif
+    RESET();
+#endif
 }
 #endif

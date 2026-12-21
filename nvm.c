@@ -33,6 +33,8 @@
     WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE
 */
 /**
+ * The history of the file although none of the original code remains and so these people need
+ * not be consulted when relaxing licence from CC BY-NC-SA to CC BY-SA.
  * @author Original CANACC8 assembler version (c) Mike Bolton
  * @author Modifications to EEPROM routines and conversion to C18 (c) Andrew Crosland
  * @author FLASH routines by (c) Chuck Hoelzen
@@ -73,10 +75,14 @@
  */
 
 #include <xc.h>
+#include "module.h"
 #include "vlcb.h"
 #include "hardware.h"
 #include "nvm.h"
 #include "mns.h"
+#ifdef ASYNC_EEPROM
+#include "asyncEEPROM.h"
+#endif
 
 #pragma optimize 1
 
@@ -135,6 +141,7 @@ static union
     struct  {
         uint8_t writeNeeded:1; //flag if buffer is modified
         uint8_t eraseNeeded:1;  //flag if long write with block erase
+        uint8_t loaded:1;       // KeithB b36: flashBuffer holds valid flashBlock
     };
 } flashFlags;
 
@@ -156,12 +163,16 @@ static flash_address_t    flashBlock;     //address of current flash block
  *  Initialise variables for Flash program tracking.
  */
 void initRomOps(void) {
-    flashFlags.asByte = 0;  // no write and no erase
-    flashBlock = 0x0800; // invalid but as long a write isn't needed it will be 
-                         // ok. Next write will always be to a different block.
+    flashFlags.asByte = 0;  // no write, no erase, nothing loaded
+    // KeithB b36: was flashBlock = 0x0800, a real page (the parameter block), so reads of
+    // 0x800-0x8FF returned the uninitialised buffer until the first flash write.
+    flashBlock = 0;
     TBLPTRU = 0;
 #if defined(_18FXXQ83_FAMILY_)
     NVMCON1bits.WRERR = 0;
+#endif
+#ifdef ASYNC_EEPROM
+    initAsyncEEPROM();
 #endif
 }
 
@@ -211,6 +222,53 @@ eeprom_data_t EEPROM_Read(eeprom_address_t index) {
 #endif
 }
 
+#if defined(VLCB_VDD_WRITE_GUARD) && (defined(_18FXXQ83_FAMILY_) || defined(_18F66K80_FAMILY_))
+#ifndef VLCB_VDD_WRITE_WAIT_MS
+#define VLCB_VDD_WRITE_WAIT_MS  5       /* ms to wait for Vdd before refusing a write; may be set in module.h */
+#endif
+#ifndef _XTAL_FREQ
+#define _XTAL_FREQ  ((unsigned long)clkMHz * 1000000UL)   /* for __delay_ms(): Fosc, as vlcb.c */
+#endif
+/* KeithB b46, VLCB_VDD_WRITE_GUARD (see vlcb.c; the HLVD is set up by
+ * VLCB_VDD_GUARD): before an NVM write, wait up to
+ * VLCB_VDD_WRITE_WAIT_MS for Vdd to be above the HLVD level. Returns 1 when it
+ * is (or the HLVD is not running, so a module that disables it is never
+ * blocked), 0 when the rail is still low after the wait: the caller then
+ * REFUSES the write. A refused write is data not saved (stale, still
+ * self-consistent, retried or reported); a write made into a sagging or
+ * collapsing rail is data corrupted - and at power-down every write would
+ * otherwise go ahead into the falling rail. On the K80 the EEPROM write path
+ * waits for completion, so this covers the whole write; the Q83 path returns
+ * at once.
+ * vlcbVddOkNow() is the same test without the wait, for the background
+ * EEPROM writers (ASYNC_EEPROM), which must not stall the main loop. */
+uint8_t vlcbVddOkNow(void) {
+#if defined(_18FXXQ83_FAMILY_)
+    if (!HLVDCON0bits.EN || !HLVDCON0bits.RDY) return 1;
+    return HLVDCON0bits.OUT ? 0 : 1;
+#else
+    if (!HLVDCONbits.HLVDEN || !HLVDCONbits.IRVST) return 1;
+    PIR2bits.HLVDIF = 0;                     /* level-sensitive: sets again at once if still below */
+    __delay_us(5);
+    return PIR2bits.HLVDIF ? 0 : 1;
+#endif
+}
+
+uint8_t vlcbVddWaitForWrite(void) {
+    uint8_t ms;
+    for (ms = 0; ms < (uint8_t)VLCB_VDD_WRITE_WAIT_MS; ms++) {
+        if (vlcbVddOkNow()) return 1;
+        __delay_ms(1);
+    }
+    return vlcbVddOkNow();                   /* 0: still low - the rail is sagging or going away - do not write */
+}
+#define VDD_GUARD_OK()  vlcbVddWaitForWrite()
+#define VDD_GUARD_ACTIVE 1          /* the write path has the refusal checks compiled in */
+#else
+#define VDD_GUARD_OK()  (1)
+#define VDD_GUARD_ACTIVE 0
+#endif
+
 /**
  * Write a byte to EEPROM
  * @param index the address
@@ -218,11 +276,20 @@ eeprom_data_t EEPROM_Read(eeprom_address_t index) {
  * @return 0 for success or error otherwise
  */
 uint8_t EEPROM_Write(eeprom_address_t index, eeprom_data_t value) {
-    uint8_t interruptEnabled;
-    interruptEnabled = geti(); // store current global interrupt state
+    uint8_t attempts = 3;   // KeithB b36: was an endless retry, a worn cell hung the module
 
     do {
-        EEPROM_WriteNoVerify(index, value);
+#if VDD_GUARD_ACTIVE
+        if (EEPROM_WriteNoVerify(index, value) != GRSP_OK) {   // KeithB b46: refused (rail low)
+#ifdef VLCB_DIAG
+            mnsDiagnostics[MNS_DIAGNOSTICS_MEMERRS].asUint++;
+            updateModuleErrorStatus();
+#endif
+            return GRSP_INVALID_COMMAND_PARAMETER;
+        }
+#else
+         EEPROM_WriteNoVerify(index, value);
+#endif
 
         // check that it worked
         if (EEPROM_Read(index) == value) {
@@ -232,6 +299,9 @@ uint8_t EEPROM_Write(eeprom_address_t index, eeprom_data_t value) {
         mnsDiagnostics[MNS_DIAGNOSTICS_MEMERRS].asUint++;
         updateModuleErrorStatus();
 #endif
+        if (--attempts == 0) {
+            return GRSP_INVALID_COMMAND_PARAMETER;   // KeithB b36: give up
+        }
     } while (1);
 #if defined(_18FXXQ83_FAMILY_)
     //Clear the NVM Command
@@ -249,6 +319,9 @@ uint8_t EEPROM_Write(eeprom_address_t index, eeprom_data_t value) {
  */
 uint8_t EEPROM_WriteNoVerify(eeprom_address_t index, eeprom_data_t value) {
     uint8_t interruptEnabled;
+#if VDD_GUARD_ACTIVE
+    if (!VDD_GUARD_OK()) return GRSP_INVALID_COMMAND_PARAMETER;   // KeithB b46: rail low - refused, not written
+#endif
     interruptEnabled = geti(); // store current global interrupt state
 #if defined (_18F66K80_FAMILY_)
     SET_EADDRH((index >> 8)&0xFF);      // High byte of address to write
@@ -316,7 +389,7 @@ uint8_t EEPROM_WriteNoVerify(eeprom_address_t index, eeprom_data_t value) {
  */
 static flash_data_t FLASH_Read(flash_address_t address) {
     // do read of Flash
-    if (BLOCK(address) == flashBlock) {
+    if (flashFlags.loaded && (BLOCK(address) == flashBlock)) {   // KeithB b36
         // if the block is the current one then get it directly
         return flashBuffer[OFFSET(address)];
     } else {
@@ -343,7 +416,7 @@ static flash_data_t FLASH_Read(flash_address_t address) {
  * May block awaiting for the application to indicate that it is a suitable time
  * to allow the CPU to be halted.
  */
-void eraseFlashBlock(void) {
+void eraseFlashPage(void) {
     uint8_t interruptEnabled;
     // Call back into the application to check if now is a good time to write the flash
     // as the processor will be suspended for up to 2ms.
@@ -387,14 +460,20 @@ void eraseFlashBlock(void) {
     if (interruptEnabled) {     // Only enable interrupts if they were enabled at function entry
         bothEi();                   /* Enable Interrupts */
     }
+    VLCB_CLRWDT();              // one page erase done (see vlcb.h)
 }
 
-
+void flushNVM(void) {
+    flushFlashPage();
+#ifdef ASYNC_EEPROM
+    flushAsyncEEPROM();
+#endif
+}
 /**
  * Flush the current flash buffer out to flash.
  * Will suspend the CPU.
  */
-void flushFlashBlock(void) {
+void flushFlashPage(void) {
     uint8_t interruptEnabled;
 #if defined (_18F66K80_FAMILY_)
     TBLPTR = flashBlock; //force row boundary
@@ -408,9 +487,11 @@ void flushFlashBlock(void) {
     // Wait until App tells us it is a good time
     while (APP_isSuitableTimeToWriteFlash() == BAD_TIME)  // block awaiting a good time
         ;
-        
+#if VDD_GUARD_ACTIVE
+    if (!VDD_GUARD_OK()) return;    // KeithB b46: rail low - left pending (writeNeeded stays set), retried next flush
+#endif
     if (flashFlags.eraseNeeded) {
-        eraseFlashBlock();
+        eraseFlashPage();
     }
     
     interruptEnabled = geti(); // store current global interrupt state
@@ -462,7 +543,9 @@ void flushFlashBlock(void) {
     if (interruptEnabled) {     // Only enable interrupts if they were enabled at function entry
         bothEi();                   /* Enable Interrupts */
     }
-    flashFlags.asByte = 0;  // no erase, no write
+    flashFlags.writeNeeded = 0;  // KeithB b36: keep 'loaded' unchanged
+    flashFlags.eraseNeeded = 0;
+    VLCB_CLRWDT();              // one page write done (see vlcb.h)
 }
 
 /**
@@ -496,6 +579,7 @@ void loadFlashBlock(void) {
     NVMCON1bits.NVMCMD = NVMCMD_NOP;      //Clear the NVM Command
 #endif
     flashFlags.asByte = 0; // no erase, no write needed
+    flashFlags.loaded = 1;  // KeithB b36
 }
    
 /**
@@ -507,7 +591,6 @@ void loadFlashBlock(void) {
  * @return 0 for success or error otherwise
  */
 uint8_t FLASH_Write(flash_address_t index, flash_data_t value) {
-    uint8_t oldValue;
     
     /*
      * Writing flash is a bit of a pain as you must write in blocks. If you want to
@@ -522,15 +605,16 @@ uint8_t FLASH_Write(flash_address_t index, flash_data_t value) {
      * to be erased before writing.
      *
      */
-    if (BLOCK(index) != flashBlock) {
-        if (flashBlock != 0) {
-            // ok we want to write a different block so flush the current block 
-            if (flashFlags.eraseNeeded) {
-                eraseFlashBlock();
-                flashFlags.eraseNeeded = 0;
+    if ((BLOCK(index) != flashBlock) || !flashFlags.loaded) {   // KeithB b36
+        if (flashFlags.loaded) {
+            // ok we want to write a different block so flush the current block
+            // (flushFlashBlock erases first if needed)
+            flushFlashPage();
+#if VDD_GUARD_ACTIVE
+            if (flashFlags.writeNeeded) {   // KeithB b46: the flush was refused (rail low) -
+                return GRSP_INVALID_COMMAND_PARAMETER;   // keep that block pending, do not load over it
             }
-
-            flushFlashBlock();
+#endif
         }
         
         // and load the new one
@@ -555,7 +639,11 @@ uint8_t FLASH_Write(flash_address_t index, flash_data_t value) {
 uint8_t writeNVM(NVMtype type, uint24_t index, uint8_t value) {
     switch(type) {
         case EEPROM_NVM_TYPE:
+#ifdef ASYNC_EEPROM
+            return writeAsyncEEPROM((eeprom_address_t)index, value);
+#else
             return EEPROM_Write((eeprom_address_t)index, value);
+#endif
         case FLASH_NVM_TYPE:
             return FLASH_Write((flash_address_t)index, value);
         default:
@@ -572,7 +660,11 @@ uint8_t writeNVM(NVMtype type, uint24_t index, uint8_t value) {
 int16_t readNVM(NVMtype type, uint24_t index) {
     switch(type) {
         case EEPROM_NVM_TYPE:
+#ifdef ASYNC_EEPROM
+            return readAsyncEEPROM((eeprom_address_t)index);  // a pending value wins over the cell
+#else
             return EEPROM_Read((uint16_t)index);
+#endif
         case FLASH_NVM_TYPE:
 #if defined(_18F66K80_FAMILY_)
             return FLASH_Read((uint16_t)index);

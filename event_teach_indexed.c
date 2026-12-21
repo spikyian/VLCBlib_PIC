@@ -112,7 +112,7 @@
 // forward definitions
 static void teachFactoryReset(void);
 static void teachPowerUp(void);
-static Processed teachProcessMessage(Message * m);
+static Processed teachProcessMessage(Message * m) __reentrant;   /* KeithB: off the compiled stack - XC8 case 01901775 */
 static uint8_t teachGetESDdata(uint8_t id);
 void clearAllEvents(void);
 Processed checkLen(Message * m, uint8_t needed, uint8_t service);
@@ -554,7 +554,7 @@ static void doEvlrni(uint8_t enNum, uint8_t nnh, uint8_t nnl, uint8_t enh, uint8
     if (evNum > PARAM_NUM_EV_EVENT) {
         sendMessage3(OPC_CMDERR, nn.bytes.hi, nn.bytes.lo, CMDERR_INV_EV_IDX);
 #ifdef VLCB_GRSP
-        sendMessage5(OPC_GRSP, nn.bytes.hi, nn.bytes.lo, OPC_EVLRN, SERVICE_ID_INDEXED_TEACH, CMDERR_INV_EV_IDX);
+        sendMessage5(OPC_GRSP, nn.bytes.hi, nn.bytes.lo, OPC_EVLRNI, SERVICE_ID_INDEXED_TEACH, CMDERR_INV_EV_IDX);
 #endif
         return;
     }
@@ -563,7 +563,7 @@ static void doEvlrni(uint8_t enNum, uint8_t nnh, uint8_t nnl, uint8_t enh, uint8
         // validation error
         sendMessage3(OPC_CMDERR, nn.bytes.hi, nn.bytes.lo, errno);
 #ifdef VLCB_GRSP
-        sendMessage5(OPC_GRSP, nn.bytes.hi, nn.bytes.lo, OPC_EVLRN, SERVICE_ID_INDEXED_TEACH, errno);
+        sendMessage5(OPC_GRSP, nn.bytes.hi, nn.bytes.lo, OPC_EVLRNI, SERVICE_ID_INDEXED_TEACH, errno);
 #endif
         return;
     }
@@ -572,7 +572,7 @@ static void doEvlrni(uint8_t enNum, uint8_t nnh, uint8_t nnl, uint8_t enh, uint8
 #endif
     sendMessage2(OPC_WRACK, nn.bytes.hi, nn.bytes.lo);
 #ifdef VLCB_GRSP
-    sendMessage5(OPC_GRSP, nn.bytes.hi, nn.bytes.lo, OPC_EVLRN, SERVICE_ID_INDEXED_TEACH, GRSP_OK);
+    sendMessage5(OPC_GRSP, nn.bytes.hi, nn.bytes.lo, OPC_EVLRNI, SERVICE_ID_INDEXED_TEACH, GRSP_OK);
 #endif
     return;
 }
@@ -759,7 +759,7 @@ static uint8_t removeTableEntry(uint8_t tableIndex) {
     for (i=0; i<PARAM_NUM_EV_EVENT; i++) {
         writeNVM(EVENT_TABLE_NVM_TYPE, EVENT_TABLE_ADDRESS + EVENTTABLE_WIDTH*tableIndex + (EVENTTABLE_OFFSET_EVS + i), 0x00);
     }
-    flushFlashBlock();
+    flushFlashPage();
 #ifdef EVENT_HASH_TABLE
     rebuildHashtable();
 #endif
@@ -813,7 +813,7 @@ uint8_t addIndexedEvent(uint8_t tableIndex, uint8_t nnh, uint8_t nnl, uint8_t en
         }
     }
     // success
-    flushFlashBlock();
+    flushFlashPage();
 #ifdef EVENT_HASH_TABLE
     rebuildHashtable();
 #endif
