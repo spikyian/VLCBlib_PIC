@@ -552,7 +552,7 @@ static void clearAllEvents(void) {
         // set the free flag
         writeNVM(EVENT_TABLE_NVM_TYPE, EVENT_TABLE_ADDRESS + EVENTTABLE_ROW_WIDTH*tableIndex + EVENTTABLE_OFFSET_FLAGS, 0xff);
     }
-    flushFlashBlock();
+    flushFlashPage();
 #ifdef EVENT_HASH_TABLE
     rebuildHashtable();
 #endif
@@ -894,7 +894,7 @@ static uint8_t removeTableEntry(uint8_t tableIndex) {
             writeNVM(EVENT_TABLE_NVM_TYPE, EVENT_TABLE_ADDRESS + EVENTTABLE_ROW_WIDTH*tableIndex+EVENTTABLE_OFFSET_FLAGS, 0xff);
         
         }
-        flushFlashBlock();
+        flushFlashPage();
 #ifdef EVENT_HASH_TABLE
         // easier to rebuild from scratch
         rebuildHashtable();
@@ -986,7 +986,7 @@ uint8_t addEvent(uint16_t nodeNumber, uint16_t eventNumber, uint8_t evNum, uint8
         return CMDERR_INV_EV_IDX;
     }
     // success
-    flushFlashBlock();
+    flushFlashPage();
 #ifdef EVENT_HASH_TABLE
     rebuildHashtable();
 #endif

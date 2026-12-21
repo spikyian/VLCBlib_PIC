@@ -33,6 +33,8 @@
     WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE
 */
 /**
+ * The history of the file although none of the original code remains and so these people need
+ * not be consulted when relaxing licence from CC BY-NC-SA to CC BY-SA.
  * @author Original CANACC8 assembler version (c) Mike Bolton
  * @author Modifications to EEPROM routines and conversion to C18 (c) Andrew Crosland
  * @author FLASH routines by (c) Chuck Hoelzen
@@ -414,7 +416,7 @@ static flash_data_t FLASH_Read(flash_address_t address) {
  * May block awaiting for the application to indicate that it is a suitable time
  * to allow the CPU to be halted.
  */
-void eraseFlashBlock(void) {
+void eraseFlashPage(void) {
     uint8_t interruptEnabled;
     // Call back into the application to check if now is a good time to write the flash
     // as the processor will be suspended for up to 2ms.
@@ -462,7 +464,7 @@ void eraseFlashBlock(void) {
 }
 
 void flushNVM(void) {
-    flushFlashBlock();
+    flushFlashPage();
 #ifdef ASYNC_EEPROM
     flushAsyncEEPROM();
 #endif
@@ -471,7 +473,7 @@ void flushNVM(void) {
  * Flush the current flash buffer out to flash.
  * Will suspend the CPU.
  */
-void flushFlashBlock(void) {
+void flushFlashPage(void) {
     uint8_t interruptEnabled;
 #if defined (_18F66K80_FAMILY_)
     TBLPTR = flashBlock; //force row boundary
@@ -489,7 +491,7 @@ void flushFlashBlock(void) {
     if (!VDD_GUARD_OK()) return;    // KeithB b46: rail low - left pending (writeNeeded stays set), retried next flush
 #endif
     if (flashFlags.eraseNeeded) {
-        eraseFlashBlock();
+        eraseFlashPage();
     }
     
     interruptEnabled = geti(); // store current global interrupt state
@@ -607,7 +609,7 @@ uint8_t FLASH_Write(flash_address_t index, flash_data_t value) {
         if (flashFlags.loaded) {
             // ok we want to write a different block so flush the current block
             // (flushFlashBlock erases first if needed)
-            flushFlashBlock();
+            flushFlashPage();
 #if VDD_GUARD_ACTIVE
             if (flashFlags.writeNeeded) {   // KeithB b46: the flush was refused (rail low) -
                 return GRSP_INVALID_COMMAND_PARAMETER;   // keep that block pending, do not load over it

@@ -759,7 +759,7 @@ static uint8_t removeTableEntry(uint8_t tableIndex) {
     for (i=0; i<PARAM_NUM_EV_EVENT; i++) {
         writeNVM(EVENT_TABLE_NVM_TYPE, EVENT_TABLE_ADDRESS + EVENTTABLE_WIDTH*tableIndex + (EVENTTABLE_OFFSET_EVS + i), 0x00);
     }
-    flushFlashBlock();
+    flushFlashPage();
 #ifdef EVENT_HASH_TABLE
     rebuildHashtable();
 #endif
@@ -813,7 +813,7 @@ uint8_t addIndexedEvent(uint8_t tableIndex, uint8_t nnh, uint8_t nnl, uint8_t en
         }
     }
     // success
-    flushFlashBlock();
+    flushFlashPage();
 #ifdef EVENT_HASH_TABLE
     rebuildHashtable();
 #endif

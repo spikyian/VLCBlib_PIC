@@ -229,7 +229,7 @@ static void teachPowerUp(void) {
         }
     }
     if (healed) {
-        flushFlashBlock();
+        flushFlashPage();
     }
 #endif
 #ifdef EVENT_HASH_TABLE
@@ -427,7 +427,7 @@ void clearAllEvents(void) {
     for (tableIndex=0; tableIndex<PARAM_NUM_EVENTS; tableIndex++) {
         clearTableEntry(tableIndex);
     }
-    flushFlashBlock();
+    flushFlashPage();
 #ifdef EVENT_HASH_TABLE
     rebuildHashtable();
 #endif
@@ -760,7 +760,7 @@ static uint8_t removeTableEntry(uint8_t tableIndex) {
     if (tableIndex >= NUM_EVENTS) return CMDERR_INV_EV_IDX;
 #endif
     clearTableEntry(tableIndex);
-    flushFlashBlock();
+    flushFlashPage();
 #ifdef EVENT_HASH_TABLE
     rebuildHashtable();
 #endif
@@ -830,7 +830,7 @@ uint8_t addEvent(uint16_t nodeNumber, uint16_t eventNumber, uint8_t evNum, uint8
         return NO_INDEX;
     }
     // success
-    flushFlashBlock();
+    flushFlashPage();
     invalidateFindEventCache();   // KeithB b40
 #ifdef EVENT_HASH_TABLE
     rebuildHashtable();

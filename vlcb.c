@@ -965,7 +965,7 @@ static void poll(void) {
     }
     // Flush regularly to ensure NVM is kept up to date.
     if (tickTimeSinceNow(flashFlushTime) > ONE_SECOND) {
-        flushFlashBlock();
+        flushFlashPage();
         flashFlushTime.val = tickNowGet();
     }
     /* call any service polls */

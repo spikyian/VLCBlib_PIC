@@ -165,7 +165,7 @@ extern void flushNVM(void);
 /**
  * Ensure that the current Flash cached in RAM is written out.
  */
-extern void flushFlashBlock(void);
+extern void flushFlashPage(void);
 
 /*
  * Initialise the Romops functions. Sets the flash buffer as being currently unused. 

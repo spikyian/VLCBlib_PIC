@@ -300,6 +300,6 @@ void deleteHappeningRange(Happening happening, uint8_t number) {
             }                
         }
     }
-    flushFlashBlock();
+    flushFlashPage();
     rebuildHashtable();
 }
